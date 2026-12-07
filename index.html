@@ -296,8 +296,9 @@ statusText.innerText = "ATTIVO";
 await globalAudio.play();
 return;
 } catch (e) {
-console.log("Uso voce browser di riserva");
+  alert("Errore Voce: " + e.message);
 }
+
 }
 const utterance = new SpeechSynthesisUtterance(text);
 utterance.lang = 'it-IT';
