@@ -245,7 +245,7 @@
       chatHistory.push({ role: "user", parts: [{ text: promptText }] });
 
       try {
-        const geminiUrl = "https://googleapis.com" + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+        const geminiUrl = "https://generativelanguage.googleapis.com" + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
         const response = await fetch(geminiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -274,7 +274,7 @@
         try {
           reactor.classList.add('speaking');
           statusText.innerText = "PARLO";
-          const elevenUrl = "https://elevenlabs.io" + "/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb";
+          const elevenUrl = "https://api.elevenlabs.io" + "/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb";
           const res = await fetch(elevenUrl, {
             method: "POST",
             headers: {"xi-api-key": voiceKey,
