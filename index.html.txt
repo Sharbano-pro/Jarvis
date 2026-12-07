@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>J.A.R.V.I.S.</title>
+  <style>
+    body {
+      background: radial-gradient(circle at center, #0a192f 0%, #02060d 100%);
+      color: #00f0ff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100vh;
+      margin: 0;
+      padding: 35px 15px;
+      box-sizing: border-box;
+      overflow: hidden;
+      user-select: none;
+    }
+    .header {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 6px;
+    }
+    h1 {
+      letter-spacing: 6px;
+      font-weight: 300;
+      font-size: 1.2rem;
+      text-shadow: 0 0 12px #00f0ff;
+      margin: 0;
+    }
+    button.top-btn {
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.5);
+      color: #00f0ff;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .reactor-container {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px dashed rgba(0, 240, 255, 0.4);
+      width: 210px;
+      height: 210px;
+      animation: spin 15s linear infinite;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    #arc-reactor {
+      width: 165px;
+      height: 165px;
+      border-radius: 50%;
+      border: 4px solid #00f0ff;
+      box-shadow: 0 0 30px #00f0ff, inset 0 0 30px #00f0ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      z-index: 2;
+      background: rgba(0, 240, 255, 0.05);
+    }
+    #arc-reactor.listening {
+      border-color: #ff3b30;
+      box-shadow: 0 0 50px #ff3b30, inset 0 0 40px #ff3b30;
+      transform: scale(1.08);
+    }
+    #arc-reactor.speaking {
+      animation: pulse 0.8s infinite alternate;
+    }
+    @keyframes pulse {
+      from { transform: scale(1); box-shadow: 0 0 25px #00f0ff; }
+      to { transform: scale(1.07); box-shadow: 0 0 65px #00f0ff; }
+    }
+    #status {
+      font-size: 0.85rem;
+      letter-spacing: 3px;
+      font-weight: 600;
+    }
+    #transcript-box {
+      width: 100%;
+      max-width: 650px;
+      height: 170px;
+      overflow-y: auto;
+      text-align: center;
+      font-size: 1.1rem;
+      line-height: 1.5;
+      padding: 15px;
+      border-top: 1px solid rgba(0, 240, 255, 0.25);
+      background: rgba(0, 15, 30, 0.4);
+      border-radius: 12px;
+    }
+    .user-text { color: #7fdbff; font-style: italic; margin-bottom: 10px; font-size: 0.95rem; }
+    .jarvis-text { color: #ffffff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.6); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="btn-group">
+      <button class="top-btn" onclick="setProfile()">Profilo</button>
+      <button class="top-btn" onclick="resetMemory()">Reset</button>
+    </div>
+    <h1>J.A.R.V.I.S.</h1>
+    <div class="btn-group">
+      <button class="top-btn" onclick="setVoiceKey()">Voce</button>
+      <button class="top-btn" onclick="setApiKey()">API</button>
+    </div>
+  </div>
+
+  <div class="reactor-container">
+    <div class="ring"></div>
+    <div id="arc-reactor" onclick="toggleListening()">
+      <span id="status">ATTIVO</span>
+    </div>
+  </div>
+
+  <div id="transcript-box">
+    <div class="jarvis-text">Sistemi inizializzati. Sono a sua completa disposizione, Signore.</div>
+  </div>
+
+  <script>
+    let apiKey = localStorage.getItem('jarvis_api_key') || '';
+    let voiceKey = localStorage.getItem('jarvis_voice_key') || '';
+    let userProfile = localStorage.getItem('jarvis_user_profile') || 'Nessuna informazione specifica inserita.';
+    
+    const reactor = document.getElementById('arc-reactor');
+    const statusText = document.getElementById('status');
+    const transcriptBox = document.getElementById('transcript-box');
+    let chatHistory = [];
+
+    function buildSystemPrompt() {
+      const basePrompt = "Istruzione di sistema: Sei J.A.R.V.I.S., l'intelligenza artificiale di Tony Stark. Rispondi sempre in italiano con tono formale, elegante, efficiente e leggermente ironico. Chiama l'utente 'Signore' (o per nome se specificato nel profilo). Rispondi in modo conciso (massimo 2-3 frasi) adatto a essere letto ad alta voce, senza usare asterischi, simboli, emoji o elenchi puntati. Ecco le informazioni permanenti sull'utente che devi sempre ricordare: " + userProfile;
+      chatHistory = [
+        { role: "user", parts: [{ text: basePrompt }] },
+        { role: "model", parts: [{ text: "Certamente, Signore. Profilo caricato nei miei archivi centrali." }] }
+      ];
+    }
+
+    buildSystemPrompt();
+
+    function setProfile() {
+      const info = prompt("Scrivi chi sei, il tuo nome, dove vivi o cosa vuoi che J.A.R.V.I.S. ricordi sempre:", userProfile === 'Nessuna informazione specifica inserita.' ? '' : userProfile);
+      if (info !== null && info.trim() !== '') {
+        userProfile = info.trim();
+        localStorage.setItem('jarvis_user_profile', userProfile);
+        buildSystemPrompt();
+        transcriptBox.innerHTML = `<div class="jarvis-text">Profilo aggiornato e memorizzato nei sistemi centrali, Signore.</div>`;
+        speak("Profilo aggiornato e memorizzato nei sistemi centrali, Signore.");
+      }
+    }
+
+    function setApiKey() {
+      const key = prompt("Incolla la tua Google Gemini API Key:", apiKey);
+      if (key) {
+        apiKey = key.trim();
+        localStorage.setItem('jarvis_api_key', apiKey);
+        speak("Chiave di sicurezza memorizzata, Signore.");
+      }
+    }
+
+    function setVoiceKey() {
+      const key = prompt("Incolla la tua ElevenLabs API Key:", voiceKey);
+      if (key) {
+        voiceKey = key.trim();
+        localStorage.setItem('jarvis_voice_key', voiceKey);
+        speak("Modulo vocale ElevenLabs attivato, Signore.");
+      }
+    }
+
+    function resetMemory() {
+      buildSystemPrompt();
+      transcriptBox.innerHTML = `<div class="jarvis-text">Conversazione azzerata. Il suo profilo personale resta intatto, Signore.</div>`;
+      speak("Conversazione azzerata, Signore.");
+    }
+
+    if (!apiKey) setTimeout(setApiKey, 800);
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'it-IT';
+    recognition.interimResults = false;
+    let isListening = false;
+    let currentAudio = null;
+
+    function toggleListening() {
+      window.speechSynthesis.cancel();
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      if (!apiKey) { setApiKey(); return; }
+      if (isListening) recognition.stop();
+      else recognition.start();
+    }
+
+    recognition.onstart = () => {
+      isListening = true;
+      reactor.classList.add('listening');
+      statusText.innerText = "ASCOLTO";
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+      reactor.classList.remove('listening');
+      if (!reactor.classList.contains('speaking')) statusText.innerText = "ATTIVO";
+    };
+
+    recognition.onresult = async (event) => {
+      const userSpeech = event.results[0][0].transcript;
+      const lowerSpeech = userSpeech.toLowerCase();
+      transcriptBox.innerHTML = `<div class="user-text">"${userSpeech}"</div>`;
+
+      if (lowerSpeech.includes("calendario") || lowerSpeech.includes("programma") || lowerSpeech.includes("impegni") || lowerSpeech.includes("promemoria")) {
+        statusText.innerText = "ARCHIVI...";
+        transcriptBox.innerHTML += `<div class="jarvis-text">Consulto i suoi archivi sull'iPad, Signore...</div>`;
+        window.location.href = "shortcuts://run-shortcut?name=JarvisDati";
+        return;
+      }
+
+      transcriptBox.innerHTML += `<div class="jarvis-text">Elaborazione...</div>`;
+      statusText.innerText = "PENSO...";
+      await askJarvis(userSpeech);
+    };
+
+    async function askJarvis(promptText) {
+      chatHistory.push({ role: "user", parts: [{ text: promptText }] });
+
+      try {
+        const geminiUrl = "https://googleapis.com" + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+        const response = await fetch(geminiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: chatHistory })
+        });
+
+        const data = await response.json();
+        const reply = data.candidates[0].content.parts[0].text;
+        
+        chatHistory.push({ role: "model", parts: [{ text: reply }] });
+        transcriptBox.innerHTML = `<div class="user-text">"${promptText}"</div><div class="jarvis-text">${reply}</div>`;
+        speak(reply);
+      } catch (error) {
+        chatHistory.pop();
+        const errText = "Mi dispiace Signore, verifico un'interferenza con i server esterni.";
+        transcriptBox.innerHTML = `<div class="jarvis-text">${errText}</div>`;
+        speak(errText);
+      }
+    }
+
+    async function speak(text) {
+      window.speechSynthesis.cancel();
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+
+      if (voiceKey) {
+        try {
+          reactor.classList.add('speaking');
+          statusText.innerText = "PARLO";
+          const elevenUrl = "https://elevenlabs.io" + "/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb";
+          const res = await fetch(elevenUrl, {
+            method: "POST",
+            headers: {"xi-api-key": voiceKey,
+"Content-Type": "application/json"
+},
+body: JSON.stringify({
+text: text,
+model_id: "eleven_multilingual_v2",
+voice_settings: { stability: 0.5, similarity_boost: 0.75 }
+})
+});
+if (!res.ok) throw new Error("Errore ElevenLabs");
+const blob = await res.blob();
+const url = URL.createObjectURL(blob);
+currentAudio = new Audio(url);
+currentAudio.onended = () => {
+reactor.classList.remove('speaking');
+statusText.innerText = "ATTIVO";
+};
+await currentAudio.play();
+return;
+} catch (e) {
+console.log("Uso voce browser di riserva");
+}
+}
+const utterance = new SpeechSynthesisUtterance(text);
+utterance.lang = 'it-IT';
+utterance.rate = 1.05;
+utterance.pitch = 0.9;
+const voices = window.speechSynthesis.getVoices();
+const maleVoice = voices.find(v => v.lang.includes('it') && (v.name.includes('Luca') || v.name.includes('Cosimo') || v.name.includes('Male')));
+if (maleVoice) utterance.voice = maleVoice;
+utterance.onstart = () => {
+reactor.classList.add('speaking');
+statusText.innerText = "PARLO";
+};
+utterance.onend = () => {
+reactor.classList.remove('speaking');
+statusText.innerText = "ATTIVO";
+};
+window.speechSynthesis.speak(utterance);
+}  </script>
+</body>
+</html>
+
