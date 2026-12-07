@@ -202,11 +202,11 @@
     recognition.lang = 'it-IT';
     recognition.interimResults = false;
     let isListening = false;
-    let currentAudio = null;
+   const globalAudio = new Audio();
 
     function toggleListening() {
       window.speechSynthesis.cancel();
-      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      globalAudio.pause(); globalAudio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA"; globalAudio.play().catch(()=>{});
       if (!apiKey) { setApiKey(); return; }
       if (isListening) recognition.stop();
       else recognition.start();
@@ -268,8 +268,7 @@
 
     async function speak(text) {
       window.speechSynthesis.cancel();
-      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-
+      globalAudio.pause();
       if (voiceKey) {
         try {
           reactor.classList.add('speaking');
@@ -289,12 +288,12 @@ voice_settings: { stability: 0.5, similarity_boost: 0.75 }
 if (!res.ok) throw new Error("Errore ElevenLabs");
 const blob = await res.blob();
 const url = URL.createObjectURL(blob);
-currentAudio = new Audio(url);
-currentAudio.onended = () => {
+globalAudio.src = url;
+globalAudio.onended = () => {
 reactor.classList.remove('speaking');
 statusText.innerText = "ATTIVO";
 };
-await currentAudio.play();
+await globalAudio.play();
 return;
 } catch (e) {
 console.log("Uso voce browser di riserva");
